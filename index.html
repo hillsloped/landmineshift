@@ -1,0 +1,440 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Landmine Shift</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #008080;
+    font-family: Arial, sans-serif;
+    color: black;
+    display: flex;
+    justify-content: center;
+    padding: 25px 10px;
+}
+
+.game {
+    background: #c0c0c0;
+    border: 3px solid;
+    border-color: white #555 #555 white;
+    padding: 8px;
+    width: min(650px, 100%);
+    height: fit-content;
+    box-shadow: 2px 2px 0 #222;
+}
+
+.titlebar {
+    background: #000080;
+    color: white;
+    font-weight: bold;
+    padding: 6px;
+    margin-bottom: 9px;
+    display: flex;
+    justify-content: space-between;
+}
+
+.panel {
+    border: 3px solid;
+    border-color: #777 white white #777;
+    padding: 9px;
+    margin-bottom: 9px;
+}
+
+.info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.counter {
+    background: black;
+    color: #ff3333;
+    font-family: monospace;
+    font-size: 21px;
+    padding: 5px 8px;
+    min-width: 75px;
+    text-align: center;
+}
+
+button {
+    background: #c0c0c0;
+    border: 2px solid;
+    border-color: white #555 #555 white;
+    padding: 6px 12px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:active {
+    border-color: #555 white white #555;
+}
+
+.board-frame {
+    border: 3px solid;
+    border-color: #777 white white #777;
+    padding: 5px;
+    overflow: auto;
+    max-width: 100%;
+}
+
+.board {
+    display: grid;
+    grid-template-columns: repeat(32, 17px);
+    grid-template-rows: repeat(32, 17px);
+    width: max-content;
+    gap: 1px;
+    background: #888;
+}
+
+.tile {
+    width: 17px;
+    height: 17px;
+    background: #c0c0c0;
+    border: 2px solid;
+    border-color: white #777 #777 white;
+    font-size: 11px;
+}
+
+.tile.revealed {
+    border: 1px solid #888;
+}
+
+.tile.green {
+    background: #36b85a;
+}
+
+.tile.yellow {
+    background: #f0d84b;
+}
+
+.tile.orange {
+    background: #ed9235;
+}
+
+.tile.red {
+    background: #e34b4b;
+}
+
+.tile.mine {
+    background: #222;
+    color: white;
+}
+
+.tile.player {
+    background: #287bd5;
+    border: 2px solid white;
+    color: white;
+    font-weight: bold;
+}
+
+.tile.goal {
+    box-shadow: inset 0 0 0 2px #000080;
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 12px;
+    margin-top: 10px;
+}
+
+.legend span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.color-box {
+    width: 13px;
+    height: 13px;
+    border: 1px solid #555;
+}
+
+.controls {
+    font-size: 12px;
+    line-height: 1.7;
+    margin-top: 8px;
+}
+
+.status {
+    font-weight: bold;
+    text-align: center;
+    margin-top: 8px;
+    min-height: 18px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+    <div class="titlebar">
+        <span>LANDMINE SHIFT</span>
+        <span>v0.1</span>
+    </div>
+
+    <div class="panel">
+        <div class="info">
+            <div>
+                <div style="font-size:11px">MINES</div>
+                <div class="counter" id="mineCount">080</div>
+            </div>
+
+            <button onclick="resetGame()">NEW GAME</button>
+
+            <div>
+                <div style="font-size:11px">SHIFT IN</div>
+                <div class="counter" id="countdown">060</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="board-frame">
+        <div class="board" id="board"></div>
+    </div>
+
+    <div class="legend">
+        <span><i class="color-box" style="background:#36b85a"></i> Safe</span>
+        <span><i class="color-box" style="background:#f0d84b"></i> 3 away</span>
+        <span><i class="color-box" style="background:#ed9235"></i> 2 away</span>
+        <span><i class="color-box" style="background:#e34b4b"></i> 1 away</span>
+        <span><i class="color-box" style="background:#287bd5"></i> Player</span>
+    </div>
+
+    <div class="controls">
+        <b>CONTROLS</b><br>
+        Arrow keys / WASD: Move<br>
+        Reach the bottom-right corner to win.<br>
+        Mines relocate every 60 seconds.
+    </div>
+
+    <div class="status" id="status">Find your way to the exit!</div>
+
+</div>
+
+<script>
+const SIZE = 32;
+const MINE_COUNT = 80;
+const SHIFT_TIME = 60;
+
+const board = document.getElementById("board");
+const statusText = document.getElementById("status");
+const countdownText = document.getElementById("countdown");
+
+let player = { x: 0, y: 0 };
+let mines = new Set();
+let revealed = new Set();
+let timeLeft = SHIFT_TIME;
+let gameOver = false;
+let timer;
+let tiles = [];
+
+function key(x, y) {
+    return `${x},${y}`;
+}
+
+function generateMines() {
+    mines.clear();
+
+    while (mines.size < MINE_COUNT) {
+        const x = Math.floor(Math.random() * SIZE);
+        const y = Math.floor(Math.random() * SIZE);
+
+        if ((x === 0 && y === 0) ||
+            (x === SIZE - 1 && y === SIZE - 1)) continue;
+
+        mines.add(key(x, y));
+    }
+}
+
+function createBoard() {
+    board.innerHTML = "";
+    tiles = [];
+
+    for (let y = 0; y < SIZE; y++) {
+        for (let x = 0; x < SIZE; x++) {
+            const tile = document.createElement("div");
+            tile.className = "tile";
+
+            board.appendChild(tile);
+            tiles.push(tile);
+        }
+    }
+}
+
+function getDistance(x, y) {
+    let nearest = Infinity;
+
+    for (const mine of mines) {
+        const [mx, my] = mine.split(",").map(Number);
+
+        const distance =
+            Math.abs(x - mx) + Math.abs(y - my);
+
+        nearest = Math.min(nearest, distance);
+    }
+
+    return nearest;
+}
+
+function getColor(distance) {
+    if (distance <= 1) return "red";
+    if (distance === 2) return "orange";
+    if (distance === 3) return "yellow";
+    return "green";
+}
+
+function renderBoard() {
+    for (let y = 0; y < SIZE; y++) {
+        for (let x = 0; x < SIZE; x++) {
+            const index = y * SIZE + x;
+            const tile = tiles[index];
+
+            tile.className = "tile";
+            tile.textContent = "";
+
+            if (x === player.x && y === player.y) {
+                tile.classList.add("player");
+                tile.textContent = "●";
+                continue;
+            }
+
+            if (revealed.has(key(x, y))) {
+                const distance = getDistance(x, y);
+
+                tile.classList.add("revealed");
+
+                if (mines.has(key(x, y))) {
+                    tile.classList.add("mine");
+                    tile.textContent = "*";
+                } else {
+                    tile.classList.add(getColor(distance));
+                }
+            }
+
+            if (x === SIZE - 1 && y === SIZE - 1) {
+                tile.classList.add("goal");
+            }
+        }
+    }
+}
+
+function move(dx, dy) {
+    if (gameOver) return;
+
+    const nx = player.x + dx;
+    const ny = player.y + dy;
+
+    if (nx < 0 || nx >= SIZE ||
+        ny < 0 || ny >= SIZE) return;
+
+    player.x = nx;
+    player.y = ny;
+
+    const position = key(nx, ny);
+
+    revealed.add(position);
+
+    if (mines.has(position)) {
+        gameOver = true;
+        statusText.textContent = "BOOM! You hit a landmine. GAME OVER.";
+        renderBoard();
+        return;
+    }
+
+    if (nx === SIZE - 1 && ny === SIZE - 1) {
+        gameOver = true;
+        statusText.textContent = "YOU MADE IT! YOU WIN!";
+        renderBoard();
+        return;
+    }
+
+    renderBoard();
+}
+
+document.addEventListener("keydown", function(e) {
+    const keys = {
+        ArrowUp: [0, -1],
+        ArrowDown: [0, 1],
+        ArrowLeft: [-1, 0],
+        ArrowRight: [1, 0],
+        w: [0, -1],
+        s: [0, 1],
+        a: [-1, 0],
+        d: [1, 0]
+    };
+
+    const direction = keys[e.key] || keys[e.key.toLowerCase()];
+
+    if (direction) {
+        e.preventDefault();
+        move(direction[0], direction[1]);
+    }
+});
+
+function shiftMines() {
+    if (gameOver) return;
+
+    generateMines();
+    timeLeft = SHIFT_TIME;
+
+    // Do not let a mine appear underneath the player.
+    mines.delete(key(player.x, player.y));
+
+    statusText.textContent = "MINES SHIFTED! Be careful.";
+
+    renderBoard();
+}
+
+function startTimer() {
+    clearInterval(timer);
+
+    timer = setInterval(() => {
+        if (gameOver) return;
+
+        timeLeft--;
+
+        countdownText.textContent =
+            String(timeLeft).padStart(3, "0");
+
+        if (timeLeft <= 0) {
+            shiftMines();
+        }
+    }, 1000);
+}
+
+function resetGame() {
+    clearInterval(timer);
+
+    player = { x: 0, y: 0 };
+    revealed = new Set();
+    gameOver = false;
+    timeLeft = SHIFT_TIME;
+
+    generateMines();
+    createBoard();
+    renderBoard();
+
+    countdownText.textContent = "060";
+    statusText.textContent = "Find your way to the exit!";
+
+    startTimer();
+}
+
+resetGame();
+</script>
+
+</body>
+</html>

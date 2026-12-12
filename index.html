@@ -3,36 +3,33 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Landmine Shift</title>
-
 <style>
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
+    padding: 25px 10px;
     background: #008080;
     font-family: Arial, sans-serif;
-    color: black;
     display: flex;
     justify-content: center;
-    padding: 25px 10px;
+    color: black;
 }
 
 .game {
+    width: min(420px, 100%);
+    height: fit-content;
+    padding: 8px;
     background: #c0c0c0;
     border: 3px solid;
     border-color: white #555 #555 white;
-    padding: 8px;
-    width: min(650px, 100%);
-    height: fit-content;
-    box-shadow: 2px 2px 0 #222;
+    box-shadow: 2px 2px #222;
 }
 
 .titlebar {
-    background: #000080;
+    background: navy;
     color: white;
     font-weight: bold;
     padding: 6px;
@@ -42,9 +39,9 @@ body {
 }
 
 .panel {
+    padding: 9px;
     border: 3px solid;
     border-color: #777 white white #777;
-    padding: 9px;
     margin-bottom: 9px;
 }
 
@@ -52,15 +49,12 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
 }
 
 .counter {
     background: black;
-    color: #ff3333;
-    font-family: monospace;
-    font-size: 21px;
+    color: red;
+    font: bold 22px monospace;
     padding: 5px 8px;
     min-width: 75px;
     text-align: center;
@@ -70,7 +64,7 @@ button {
     background: #c0c0c0;
     border: 2px solid;
     border-color: white #555 #555 white;
-    padding: 6px 12px;
+    padding: 7px 12px;
     font-weight: bold;
     cursor: pointer;
 }
@@ -83,70 +77,49 @@ button:active {
     border: 3px solid;
     border-color: #777 white white #777;
     padding: 5px;
-    overflow: auto;
-    max-width: 100%;
 }
 
 .board {
     display: grid;
-    grid-template-columns: repeat(32, 17px);
-    grid-template-rows: repeat(32, 17px);
-    width: max-content;
-    gap: 1px;
-    background: #888;
+    grid-template-columns: repeat(16, 1fr);
+    gap: 2px;
 }
 
 .tile {
-    width: 17px;
-    height: 17px;
+    aspect-ratio: 1;
+    min-width: 0;
+    padding: 0;
     background: #c0c0c0;
     border: 2px solid;
     border-color: white #777 #777 white;
-    font-size: 11px;
+}
+
+.tile:hover:not(.revealed) {
+    background: #d5d5d5;
 }
 
 .tile.revealed {
     border: 1px solid #888;
+    cursor: default;
 }
 
-.tile.green {
-    background: #36b85a;
-}
+.green { background: #36b85a; }
+.yellow { background: #f0d84b; }
+.orange { background: #ed9235; }
+.red { background: #e34b4b; }
 
-.tile.yellow {
-    background: #f0d84b;
-}
-
-.tile.orange {
-    background: #ed9235;
-}
-
-.tile.red {
-    background: #e34b4b;
-}
-
-.tile.mine {
+.mine {
     background: #222;
     color: white;
-}
-
-.tile.player {
-    background: #287bd5;
-    border: 2px solid white;
-    color: white;
     font-weight: bold;
-}
-
-.tile.goal {
-    box-shadow: inset 0 0 0 2px #000080;
 }
 
 .legend {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
+    gap: 10px;
     font-size: 12px;
-    margin-top: 10px;
+    margin-top: 12px;
 }
 
 .legend span {
@@ -161,35 +134,35 @@ button:active {
     border: 1px solid #555;
 }
 
-.controls {
-    font-size: 12px;
-    line-height: 1.7;
-    margin-top: 8px;
-}
-
 .status {
     font-weight: bold;
     text-align: center;
-    margin-top: 8px;
+    margin-top: 12px;
     min-height: 18px;
+    font-size: 13px;
+}
+
+.instructions {
+    font-size: 12px;
+    margin-top: 10px;
+    line-height: 1.6;
 }
 </style>
 </head>
 
 <body>
-
 <div class="game">
 
     <div class="titlebar">
         <span>LANDMINE SHIFT</span>
-        <span>v0.1</span>
+        <span>v0.2</span>
     </div>
 
     <div class="panel">
         <div class="info">
             <div>
                 <div style="font-size:11px">MINES</div>
-                <div class="counter" id="mineCount">080</div>
+                <div class="counter" id="mineCount">025</div>
             </div>
 
             <button onclick="resetGame()">NEW GAME</button>
@@ -210,36 +183,36 @@ button:active {
         <span><i class="color-box" style="background:#f0d84b"></i> 3 away</span>
         <span><i class="color-box" style="background:#ed9235"></i> 2 away</span>
         <span><i class="color-box" style="background:#e34b4b"></i> 1 away</span>
-        <span><i class="color-box" style="background:#287bd5"></i> Player</span>
     </div>
 
-    <div class="controls">
-        <b>CONTROLS</b><br>
-        Arrow keys / WASD: Move<br>
-        Reach the bottom-right corner to win.<br>
+    <div class="instructions">
+        <b>HOW TO PLAY</b><br>
+        Left-click tiles to reveal their danger level.<br>
+        Avoid mines and survive as long as possible.<br>
         Mines relocate every 60 seconds.
     </div>
 
-    <div class="status" id="status">Find your way to the exit!</div>
+    <div class="status" id="status">
+        Find the safe tiles!
+    </div>
 
 </div>
 
 <script>
-const SIZE = 32;
-const MINE_COUNT = 80;
+const SIZE = 16;
+const MINE_COUNT = 25;
 const SHIFT_TIME = 60;
 
 const board = document.getElementById("board");
 const statusText = document.getElementById("status");
 const countdownText = document.getElementById("countdown");
 
-let player = { x: 0, y: 0 };
 let mines = new Set();
 let revealed = new Set();
+let tiles = [];
 let timeLeft = SHIFT_TIME;
 let gameOver = false;
 let timer;
-let tiles = [];
 
 function key(x, y) {
     return `${x},${y}`;
@@ -252,25 +225,7 @@ function generateMines() {
         const x = Math.floor(Math.random() * SIZE);
         const y = Math.floor(Math.random() * SIZE);
 
-        if ((x === 0 && y === 0) ||
-            (x === SIZE - 1 && y === SIZE - 1)) continue;
-
         mines.add(key(x, y));
-    }
-}
-
-function createBoard() {
-    board.innerHTML = "";
-    tiles = [];
-
-    for (let y = 0; y < SIZE; y++) {
-        for (let x = 0; x < SIZE; x++) {
-            const tile = document.createElement("div");
-            tile.className = "tile";
-
-            board.appendChild(tile);
-            tiles.push(tile);
-        }
     }
 }
 
@@ -296,93 +251,79 @@ function getColor(distance) {
     return "green";
 }
 
-function renderBoard() {
+function createBoard() {
+    board.innerHTML = "";
+    tiles = [];
+
     for (let y = 0; y < SIZE; y++) {
         for (let x = 0; x < SIZE; x++) {
-            const index = y * SIZE + x;
-            const tile = tiles[index];
+            const tile = document.createElement("button");
 
             tile.className = "tile";
-            tile.textContent = "";
+            tile.setAttribute("aria-label", "Hidden tile");
 
-            if (x === player.x && y === player.y) {
-                tile.classList.add("player");
-                tile.textContent = "●";
-                continue;
-            }
+            tile.onclick = () => reveal(x, y);
 
-            if (revealed.has(key(x, y))) {
-                const distance = getDistance(x, y);
-
-                tile.classList.add("revealed");
-
-                if (mines.has(key(x, y))) {
-                    tile.classList.add("mine");
-                    tile.textContent = "*";
-                } else {
-                    tile.classList.add(getColor(distance));
-                }
-            }
-
-            if (x === SIZE - 1 && y === SIZE - 1) {
-                tile.classList.add("goal");
-            }
+            board.appendChild(tile);
+            tiles.push(tile);
         }
     }
 }
 
-function move(dx, dy) {
+function reveal(x, y) {
     if (gameOver) return;
 
-    const nx = player.x + dx;
-    const ny = player.y + dy;
+    const position = key(x, y);
 
-    if (nx < 0 || nx >= SIZE ||
-        ny < 0 || ny >= SIZE) return;
-
-    player.x = nx;
-    player.y = ny;
-
-    const position = key(nx, ny);
+    if (revealed.has(position)) return;
 
     revealed.add(position);
 
     if (mines.has(position)) {
         gameOver = true;
-        statusText.textContent = "BOOM! You hit a landmine. GAME OVER.";
-        renderBoard();
-        return;
-    }
-
-    if (nx === SIZE - 1 && ny === SIZE - 1) {
-        gameOver = true;
-        statusText.textContent = "YOU MADE IT! YOU WIN!";
-        renderBoard();
+        statusText.textContent = "BOOM! You hit a landmine!";
+        renderBoard(true);
+        clearInterval(timer);
         return;
     }
 
     renderBoard();
+
+    if (revealed.size === SIZE * SIZE - MINE_COUNT) {
+        gameOver = true;
+        statusText.textContent = "YOU WIN! All safe tiles revealed!";
+        clearInterval(timer);
+    }
 }
 
-document.addEventListener("keydown", function(e) {
-    const keys = {
-        ArrowUp: [0, -1],
-        ArrowDown: [0, 1],
-        ArrowLeft: [-1, 0],
-        ArrowRight: [1, 0],
-        w: [0, -1],
-        s: [0, 1],
-        a: [-1, 0],
-        d: [1, 0]
-    };
+function renderBoard(showMines = false) {
+    for (let y = 0; y < SIZE; y++) {
+        for (let x = 0; x < SIZE; x++) {
+            const tile = tiles[y * SIZE + x];
+            const position = key(x, y);
 
-    const direction = keys[e.key] || keys[e.key.toLowerCase()];
+            tile.className = "tile";
+            tile.textContent = "";
 
-    if (direction) {
-        e.preventDefault();
-        move(direction[0], direction[1]);
+            if (revealed.has(position)) {
+                tile.classList.add("revealed");
+
+                if (mines.has(position)) {
+                    if (showMines) {
+                        tile.classList.add("mine");
+                        tile.textContent = "*";
+                    }
+                } else {
+                    tile.classList.add(
+                        getColor(getDistance(x, y))
+                    );
+                }
+            }
+
+            tile.disabled = revealed.has(position) || gameOver;
+        }
     }
-});
+}
 
 function shiftMines() {
     if (gameOver) return;
@@ -390,10 +331,7 @@ function shiftMines() {
     generateMines();
     timeLeft = SHIFT_TIME;
 
-    // Do not let a mine appear underneath the player.
-    mines.delete(key(player.x, player.y));
-
-    statusText.textContent = "MINES SHIFTED! Be careful.";
+    statusText.textContent = "MINES SHIFTED! Watch your surroundings.";
 
     renderBoard();
 }
@@ -418,7 +356,6 @@ function startTimer() {
 function resetGame() {
     clearInterval(timer);
 
-    player = { x: 0, y: 0 };
     revealed = new Set();
     gameOver = false;
     timeLeft = SHIFT_TIME;
@@ -428,13 +365,12 @@ function resetGame() {
     renderBoard();
 
     countdownText.textContent = "060";
-    statusText.textContent = "Find your way to the exit!";
+    statusText.textContent = "Find the safe tiles!";
 
     startTimer();
 }
 
 resetGame();
 </script>
-
 </body>
 </html>
